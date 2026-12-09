@@ -1,27 +1,62 @@
-
+# ==============================
+# Python Environment
+# ==============================
 venv/
 .venv/
 __pycache__/
 *.py[cod]
+*.pyo
 
+# ==============================
+# Environment Variables & Secrets
+# ==============================
 .env
 .env.*
 !.env.example
 
+# ==============================
+# Git
+# ==============================
 .git/
 
-# Local database
-users.db
+# ==============================
+# Database & Vector Storage
+# ==============================
 *.db
+*.sqlite
+*.sqlite3
+data/
 
-# Test and coverage files
+# ==============================
+# Uploaded Documents
+# ==============================
+uploads/
+*.pdf
+
+# ==============================
+# Frontend Dependencies & Build
+# ==============================
+**/node_modules/
+**/dist/
+
+# ==============================
+# Testing & Coverage
+# ==============================
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 
-# IDE / OS files
+# ==============================
+# IDE & OS Files
+# ==============================
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-uploads/
+
+# ==============================
+# Logs & Temporary Files
+# ==============================
+*.log
+*.tmp

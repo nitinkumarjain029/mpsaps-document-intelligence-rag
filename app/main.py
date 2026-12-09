@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, status, Depends, BackgroundTasks
 from app.routers.users import router as users_router
-from app.db.database import Base, engine
+# from app.db.database import Base, engine
 from app.db import models
 from fastapi import Request
 from app.core.exceptions import global_exception_handler, UserNotFoundException,EmailAlreadyExistsException, user_not_found_exception_handler, email_already_exists_exception_handler
@@ -12,6 +12,11 @@ from fastapi import UploadFile, File
 from pathlib import Path
 import uuid
 from fastapi.responses import JSONResponse
+from app.routers.ai import router as ai_router
+from app.services.ingestion_service import ingest_pdf
+from sqlalchemy.orm import Session
+from fastapi import Depends
+from app.db.database import get_db
 
 # Logging configuration
 logging.basicConfig(
@@ -26,6 +31,8 @@ app = FastAPI(
     description = "Generating FastAPi project",
     version = "1.0.0"
 )
+
+app.include_router(ai_router)
 
 @app.get("/health")
 def health_check():
@@ -52,7 +59,7 @@ async def global_exception_handler(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -74,17 +81,11 @@ async def log_requests(request : Request, call_next):
     return response
 
 
-
-Base.metadata.create_all(bind=engine)
-
-
-
+# Base.metadata.create_all(bind=engine)
 
 
 app.add_exception_handler(UserNotFoundException, user_not_found_exception_handler)
-
 app.add_exception_handler(Exception, global_exception_handler)
-
 app.add_exception_handler(EmailAlreadyExistsException, email_already_exists_exception_handler)
 
 
@@ -121,8 +122,10 @@ def background_test(background_tasks : BackgroundTasks):
 
 
 @app.post("/uploads")
-async def upload_file(file: UploadFile = File(...)):
-
+async def upload_file(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
     # 1️⃣ Extension check
     file_extension = Path(file.filename).suffix.lower()
 
@@ -180,14 +183,27 @@ async def upload_file(file: UploadFile = File(...)):
 
                 buffer.write(chunk)
 
+        ingestion_result = await ingest_pdf(str(file_path), db)
+
     except HTTPException:
         if file_path.exists():
             file_path.unlink()
         raise
+    except Exception as exc:
+        logger.exception("PDF ingestion failed")
+        # Failed ingestion par uploaded file remove karo
+        if file_path.exists():
+            file_path.unlink()
+
+        raise HTTPException(
+            status_code=500,
+            detail="PDF upload succeeded, but document ingestion failed"
+        ) from exc
 
     return {
-        "message": "File uploaded successfully",
+        "message": "File uploaded and indexed successfully",
         "filename": unique_filename,
         "content_type": file.content_type,
-        "size": total_size
-    }
+        "size": total_size,
+        "ingestion": ingestion_result,
+}

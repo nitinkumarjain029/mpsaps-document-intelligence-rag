@@ -28,3 +28,29 @@ class RefreshToken(Base):
         default=datetime.utcnow,
         nullable=False
     )
+
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id = Column(String(36), primary_key=True, index=True)
+    filename = Column(String, nullable=False)
+    content_hash = Column(String(64), nullable=False,  unique=True, index=True)
+    status = Column(
+        String(20),
+        nullable=False,
+        default="pending",
+        index=True,
+    )
+    chunk_count = Column(Integer, nullable=False, default=0)
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        nullable=False,
+    )
+    updated_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
